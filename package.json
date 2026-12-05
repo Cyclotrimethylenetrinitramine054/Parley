@@ -1,0 +1,45 @@
+{
+  "name": "dsh-auto-review-dialog",
+  "version": "0.1.0",
+  "description": "Parley: model-visible Auto review status and denial reasons, plus a bounded appeal dialog, as an additive layer over the shipped @deepseek-ai/dsh-experimental-auto-review.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "parley",
+    "auto-review",
+    "approval",
+    "permission"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cyclotrimethylenetrinitramine054/Parley.git"
+  },
+  "homepage": "https://github.com/Cyclotrimethylenetrinitramine054/Parley#readme",
+  "bugs": {
+    "url": "https://github.com/Cyclotrimethylenetrinitramine054/Parley/issues"
+  },
+  "author": "Cyclotrimethylenetrinitramine054",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

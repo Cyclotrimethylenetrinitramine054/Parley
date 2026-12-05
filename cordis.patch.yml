@@ -1,0 +1,3 @@
+- insert:
+    - id: auto-review-dialog
+      name: 'dsh-auto-review-dialog'

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Parley — Auto review dialog",
+    "description": "Shows the model that Auto review is active, forwards the reviewer's denial reason, and adds a bounded appeal tool that asks the reviewer what would change its decision.",
+    "detail": "docs/DETAIL.md"
+  }
+}
