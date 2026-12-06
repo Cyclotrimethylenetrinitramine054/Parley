@@ -26,21 +26,45 @@ Under the official Auto review preset:
 | The reviewer's reason reaches the model | `tools/post-execute` appends the reason to the failed call's model-facing result |
 | The model can ask the reviewer one bounded question | The `auto_review_dialog` tool (max 3 rounds per denied call) |
 
-Both denial paths are covered:
+## What actually happens once it is installed
 
-| Path | Reason source |
+**Parley adds no review step and removes no prompt.** Under the default `ask` policy a reviewer denial still opens the approval prompt, exactly as it did before. The reason reaches the model only when that prompt ends in a refusal.
+
+One denied call, step by step:
+
+| Step | Without Parley | With Parley |
+|---|---|---|
+| 1. The model calls a tool | dispatched | unchanged |
+| 2. The reviewer judges it | `allow` → runs; `deny` → approval prompt | unchanged |
+| 3. The prompt appears | you approve or refuse | **unchanged: same prompt, same buttons** |
+| 4a. You **approve** | the call runs; the model sees a normal result | unchanged — the model still sees a normal result and never learns the reviewer objected |
+| 4b. You **refuse** | the model sees `the user rejected tool "x"` and nothing else | the model sees that sentence **plus the reviewer's own reason** |
+| 4c. The policy is `never` (no prompt at all) | the model sees a fixed denial sentence | the model sees the fixed sentence **plus the reviewer's own reason** |
+| 5. The model wants to know more | impossible | `auto_review_dialog`, up to 3 rounds; nothing executes |
+
+Where each reason comes from:
+
+| Situation | Source |
 |---|---|
-| Final denial (`AUTO_REVIEW_DENIED`) | `tool/result.error.info.reason` |
-| Refused after approval (`APPROVAL_REJECTED`) | the `approval/asked` audit event for that call id, whose `reason` the reviewer authored |
+| Final denial under `never` (`AUTO_REVIEW_DENIED`) | `tool/result.error.info.reason`, written by the Auto review plugin |
+| Refused after approval under `ask` (`APPROVAL_REJECTED`) | the `approval/asked` audit event for that call id, whose `reason` the reviewer authored |
 
-Reading happens in `tools/post-execute`, so the behaviour does not depend on middleware ordering or on being wrapped around the shipped plugin.
+Both are read in `tools/post-execute`, so nothing here depends on middleware ordering or on wrapping the shipped plugin.
+
+### Three things to know before installing
+
+1. **The prompt still interrupts you.** If you hoped Parley would stop Auto review from asking, it does not. Only setting the approval policy to `never` removes the prompt, and that also removes your veto.
+2. **Approving hides the objection.** When you approve a denied call, the model gets an ordinary success and never learns the reviewer had objected. Parley does not attach that warning today.
+3. **Reviewer failures are out of scope.** A timeout or a malformed verdict fails the call as `AUTO_REVIEW_FAILED` with a technical message; Parley leaves that path untouched.
+
+The status line rides the runtime-context snapshot, which the Harness injects when the snapshot changes, not on every turn. It appears once the session switches to `auto`.
 
 ## What it deliberately does not do
 
 - **Never grants anything.** An appeal ending in `DECISION: ALLOWABLE` is advice about a future call. The model must re-issue the call, which is reviewed again from scratch.
 - **Never replays a denied call.** No automatic retry exists.
 - **Never rewrites a review decision.** Only the model-facing text of an existing denial is enriched.
-- **Never changes approval prompts.** Under the default `ask` policy a denial still raises the approval prompt; a refusal still records `APPROVAL_REJECTED`. The prompt copy is unchanged.
+- **Never changes approval prompts.** See **What actually happens once it is installed**: the prompt still appears, and its copy is unchanged.
 - **Never runs outside Auto review.** The tool is advertised only while the session preset is `auto`; the status line and reason projection are inert in every other preset.
 - **Adds no reviewer call per denial.** Only an explicit `auto_review_dialog` spends an extra request.
 
@@ -62,7 +86,7 @@ Or use **Plugins → Add plugin** with the package directory, then restart if th
 
 1. Switch the session to Auto review (`/permission auto` or the permission picker).
 2. The next runtime-context snapshot now carries an `Auto review is active for this session…` paragraph.
-3. When a call is denied, its result ends with the reviewer's own reason.
+3. When you refuse a call the reviewer denied (or the policy is `never`), its result ends with the reviewer's own reason.
 4. If the reason is unclear, call `auto_review_dialog`:
 
 ```
